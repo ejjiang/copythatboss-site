@@ -4,8 +4,20 @@ var CONFIG = {
   // Stripe Payment Link for the $100 deposit, e.g. "https://buy.stripe.com/xxxx"
   stripeLink: "",
   // Where "Text me a demo" sends the phone number (e.g. a Formspree or webhook URL).
-  demoEndpoint: ""
+  demoEndpoint: "",
+  // PostHog project API key (starts with "phc_"). Tracking is off while this is empty.
+  posthogKey: "",
+  posthogHost: "https://us.i.posthog.com"
 };
+
+// ---------- analytics (PostHog) ----------
+(function () {
+  if (!CONFIG.posthogKey) { window.track = function () {}; return; }
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister identify alias set_config reset opt_in_capturing opt_out_capturing has_opted_out_capturing get_distinct_id get_property".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+  posthog.init(CONFIG.posthogKey, { api_host: CONFIG.posthogHost, person_profiles: "identified_only" });
+  posthog.register({ site_page: location.pathname });
+  window.track = function (name, props) { posthog.capture(name, props || {}); };
+})();
 
 (function () {
   // ---------- demo thread ----------
@@ -108,6 +120,13 @@ var CONFIG = {
     })();
   }
 
+  // ---------- clicks to track ----------
+  document.querySelectorAll('a[href="/real-estate-isa/"], a[href="/real-estate-tc/"]').forEach(function (a) {
+    a.addEventListener("click", function () {
+      window.track("role_link_clicked", { role: a.getAttribute("href").indexOf("isa") > -1 ? "isa" : "tc", from: location.pathname });
+    });
+  });
+
   // ---------- forms ----------
   function phoneOf(form) {
     var input = form.querySelector('input[type="tel"]');
@@ -121,6 +140,7 @@ var CONFIG = {
       var phone = phoneOf(form);
 
       if (kind === "join") {
+        window.track("checkout_clicked", { page: location.pathname });
         if (CONFIG.stripeLink) {
           window.location.href = CONFIG.stripeLink;
         } else {
@@ -142,6 +162,7 @@ var CONFIG = {
           }
         };
         if (!phone) return;
+        window.track("demo_requested", { page: location.pathname });
         if (CONFIG.demoEndpoint) {
           fetch(CONFIG.demoEndpoint, {
             method: "POST",

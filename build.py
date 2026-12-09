@@ -122,7 +122,8 @@ def page(title, helmet, body, desc, path, demo):
     url = DOMAIN + "/" + path.replace("index.html", "")
     data = ""
     if demo is not None:
-        data = f'<script>window.DEMO_THREAD = {json.dumps(demo)};</script>\n<script src="/assets/site.js" defer></script>\n'
+        data = f'<script>window.DEMO_THREAD = {json.dumps(demo)};</script>\n'
+    data += '<script src="/assets/site.js" defer></script>\n'
     return f"""<!doctype html>
 <html lang="en">
 <head>
