@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SITE_NAME = "Copy That Boss"
+SITE_NAME = "Copy that, Boss"
 DOMAIN = "https://copythatboss.com"
 
 PAGES = [
@@ -146,7 +146,7 @@ def page(title, helmet, body, desc, path, demo):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
+<title>{title} - Copy that, Boss!</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
 <meta property="og:title" content="{title}">
