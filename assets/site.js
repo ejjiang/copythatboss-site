@@ -199,13 +199,12 @@ var CONFIG = {
     link.href = href;
     btn.parentNode.replaceChild(link, btn);
 
+    // Desktops without a texting app get the number to text instead.
     var note = document.createElement("p");
     note.className = "mut";
     note.style.cssText = "margin: 12px 0 0; font-size: 15px";
-    note.textContent = isPhone || isMac
-      ? "Opens your texting app with a message to " + pretty + "."
-      : "On your phone, text \u201C" + demo.body + "\u201D to " + pretty + ".";
-    tryForm.parentNode.insertBefore(note, tryForm.nextSibling);
+    note.textContent = "On your phone, text \u201C" + demo.body + "\u201D to " + pretty + ".";
+    if (!isPhone && !isMac) tryForm.parentNode.insertBefore(note, tryForm.nextSibling);
 
     link.addEventListener("click", function (e) {
       window.track("demo_text_clicked", { role: role, device: isPhone ? "phone" : (isMac ? "mac" : "desktop") });
