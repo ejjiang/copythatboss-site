@@ -5,6 +5,7 @@ Landing pages for https://copythatboss.com
 - `/` home
 - `/real-estate-isa/` AI ISA
 - `/real-estate-tc/` AI TC
+- `/c1/`-`/c13/`, `/post-a/`-`/post-c/` short FB tracking links that forward to the ISA page with UTM tags (edit `redirects.py`, then run `python3 redirects.py`)
 
 Edit the design in the Claude canvas (QA feedback page), copy the `qa-*` boards into `src/`, then run `python3 build.py`.
 Add `--images` to re-render the link preview image and favicons (needs Playwright; set `GEIST_FONT` to a local Geist .ttf if Google Fonts is blocked).
