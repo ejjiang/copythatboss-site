@@ -86,9 +86,17 @@ button,input{font:inherit}
 @media (min-width:1000px){.winmini{margin-top:4px}.wincard{margin-left:0}.herogrid{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:72px;align-items:center;padding-top:56px}.hero{text-align:left}.sub{margin-left:0}.tryform{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:12px 16px}.helper{max-width:230px;text-align:left;text-wrap:balance}}
 @media (max-width:960px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.step{min-height:180px}}
 @media (max-width:640px){.flogo{display:inline-flex;align-items:center;min-height:44px}.winmini{flex-wrap:wrap}.tryform{align-items:stretch}.helper{max-width:none;width:100%;text-align:center}.bytext{display:none}.nav{gap:12px 18px}.navlink{display:none}.logo{font-size:18px!important}.navbtn{min-height:40px;padding:0 14px}.herogrid{padding:32px 20px 72px;gap:32px}.sub{margin-bottom:24px;font-size:17px}.tryform .btn{flex:1 1 100%}.phone{width:320px;height:620px;border-radius:52px;padding:10px}.screen{border-radius:42px}.steps{grid-template-columns:1fr}.step{min-height:0;padding:20px}.step h3{margin-top:12px}.step p{padding-top:8px}.flinks a{display:inline-flex;align-items:center;min-height:44px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.phoneinput{min-height:48px;width:250px;max-width:100%;padding:0 20px;box-sizing:border-box;border:1px solid var(--inputLine);border-radius:999px;background:#fff;color:var(--ink);font-size:17px}
+.phoneinput:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(31,92,70,.15)}
+.phoneinput[aria-invalid=true]{border-color:#E30613}
+.formerr{flex-basis:100%;margin:0;font-size:14px;color:#B00000}
+.consent{flex-basis:100%;margin:4px 0 0;max-width:30em;font-size:13px;line-height:1.4;text-wrap:pretty}
+[hidden]{display:none!important}
+@media (max-width:640px){.phoneinput{width:100%}.consent{text-align:center;margin:4px auto 0}.formerr{text-align:center}}
 </style>
 <script>window.DEMO_THREAD = [{"card": true, "title": "Heads up: 1882 Laurel Way", "rows": ["Inspection contingency ends Thursday"]}, {"ai": true, "text": "Dan hasn't sent the repair request and the appraisal isn't booked. I'm chasing both now."}, {"divider": true, "text": "Wednesday 9:14 AM"}, {"ai": true, "text": "Done. I got the repair request from Dan and booked the appraisal for Fri 2 PM. Your timeline is updated."}, {"you": true, "text": "Perfect, thanks"}];</script>
-<script src="/assets/site.js?v=15031b1f" defer></script>
+<script src="/assets/site.js?v=ea279c77" defer></script>
 </head>
 <body>
 <div style="--bg: #FAF9F6; --ink: #14231C; --mut: #55605A; --faint: #6B736E; --line: #EFEFEC; --chip: #ECEDEA; --it: #ECEDEA; --acc: #1F5C46; --btn: #14231C; --btnHover: #1F5C46; --draftLine: #9DB5A8; --draftLabel: #1F5C46; --bandBg: #FFFFFF; --bandInk: #14231C; --bandMut: #55605A; --bandNum: #1F5C46; --inputLine: #D4D8D3; min-height: 100vh; background: var(--bg); color: var(--ink)">
@@ -98,7 +106,7 @@ button,input{font:inherit}
 <a class="navx" href="/real-estate-isa/">AI ISA</a>
 <a class="navlink" href="#how">How it works</a>
 <a class="navlink" href="#team">About us</a>
-<a class="btn navbtn" href="sms:+16504072840?&amp;body=Hey%21%20I%E2%80%99d%20like%20to%20try%20the%20AI%20TC" data-action="navTry"><span>Try it<span class="bytext"> by text</span></span></a>
+<a class="btn navbtn" href="#try" data-action="navTry">Get access</a>
 </div>
 
 <div class="herogrid">
@@ -106,19 +114,21 @@ button,input{font:inherit}
 <h1>An AI TC that already knows the job<span style="color: #F60404">.</span></h1>
 <p class="mut sub">Every deal chased from contract to close. It texts the lender, title and the other agent until every deadline is met.</p>
 <div id="try">
-<div class="tryform">
-<a class="btn btn-red" href="sms:+16504072840?&amp;body=Hey%21%20I%E2%80%99d%20like%20to%20try%20the%20AI%20TC" data-action="tryIt">Text your TC</a>
-<span data-if="notTried" style="display: contents">
-<p class="faint helper">See how it handles a sample deal, like it would on day one.</p>
-</span>
-<span data-if="triedDesktop" style="display: none">
-<div class="winmini">
-<p style="margin: 0; flex: 1 1 auto; min-width: 0; text-wrap: balance">Use your phone and text <b>“Hey! I’d like to try the AI TC”</b> to</p>
-<button class="copybtn numbtn" type="button" data-action="copyNumber" aria-label="Copy number +1 (650) 407-2840"><span style="font-variant-numeric: tabular-nums; white-space: nowrap">+1 (650) 407-2840</span><span data-if="numNotCopied" style="display: contents"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none"><rect x="5.5" y="5.5" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"></rect><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"></path></svg></span><span data-if="numCopied" style="display: none"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>
+<form class="tryform" data-access="tc" novalidate>
+<label for="phone" class="sr">Mobile number</label>
+<input id="phone" class="phoneinput" type="tel" inputmode="tel" autocomplete="tel" placeholder="Your mobile number" required>
+<button class="btn btn-red" type="submit">Get access</button>
+<p class="formerr" data-err hidden>Please enter a valid US mobile number.</p>
+<p class="faint consent">By submitting, you agree to get texts from Copy that, Boss! about your access. Msg &amp; data rates may apply. Reply STOP to opt out.</p>
+</form>
+<div class="wincard" data-joined hidden>
+<p class="winlabel"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>You're on the waitlist</p>
+<p style="margin: 0 0 6px; font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em">Want to skip the waitlist?</p>
+<p class="mut" style="margin: 0 0 20px">Get early bird access: your first 3 months for $99 instead of $297.</p>
+<a class="btn btn-red" href="https://buy.stripe.com/cNi14o9QTcFx8yY8XRasg0c?prefilled_promo_code=EARLY99" data-action="checkout" style="width: 100%; box-sizing: border-box">Skip the waitlist - $99</a>
 </div>
-</span>
 </div>
-</div>
+
 </div>
 <div class="phonewrap">
 <div class="phone">
