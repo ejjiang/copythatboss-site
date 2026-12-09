@@ -6,7 +6,7 @@ var CONFIG = {
   // Where "Text me a demo" sends the phone number (e.g. a Formspree or webhook URL).
   demoEndpoint: "",
   // PostHog project API key (starts with "phc_"). Tracking is off while this is empty.
-  posthogKey: "",
+  posthogKey: "phc_BDiukr554KLoEUPnKzvaWYF6NiRPg7zTxYoovMZffod2",
   posthogHost: "https://us.i.posthog.com"
 };
 
