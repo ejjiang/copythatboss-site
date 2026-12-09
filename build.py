@@ -23,7 +23,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SITE_NAME = "Copy That Boss"
+SITE_NAME = "Copy that, Boss"
 DOMAIN = "https://copythatboss.com"
 TEXT_NUMBER = "+16504072840"
 
@@ -159,14 +159,14 @@ def page(title, helmet, body, desc, path, demo, role):
         data += f'<script src="/assets/site.js?v={ASSET_VERSION}" defer></script>\n'
     og = "" if is404 else f"""<link rel="canonical" href="{url}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="{SITE_NAME}">
+<meta property="og:site_name" content="{SITE_NAME}!">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{DOMAIN}/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{SITE_NAME}: Hire an AI that already knows the job.">
+<meta property="og:image:alt" content="{SITE_NAME}! Hire an AI that already knows the job.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{desc}">
