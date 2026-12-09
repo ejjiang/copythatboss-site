@@ -33,13 +33,12 @@ var CONFIG = {
   function frames() {
     var out = [];
     thread.forEach(function (c, i) {
-      if (c.divider) { out.push({ upto: i, ms: 1800 }); return; }
-      if (c.you) { out.push({ upto: i - 1, compose: i, ms: 2800 }); out.push({ upto: i, ms: 2000 }); return; }
+      if (c.divider) { out.push({ upto: i, ms: 1200 }); return; }
+      if (c.you) { out.push({ upto: i - 1, compose: i, ms: 1900 }); out.push({ upto: i, ms: 1400 }); return; }
       var len = c.rows ? (c.title + c.rows.join(" ")).length : c.text.length;
-      out.push({ upto: i - 1, typing: true, ms: 1500 });
-      out.push({ upto: i, ms: Math.min(7000, 1600 + len * 38) });
+      out.push({ upto: i - 1, typing: true, ms: 1000 });
+      out.push({ upto: i, ms: Math.min(5000, 1100 + len * 28) });
     });
-    out.push({ upto: thread.length - 1, ms: 6000 });
     return out;
   }
 
@@ -93,6 +92,7 @@ var CONFIG = {
       if (f.typing) want.push({ key: "typing", c: { typing: true } });
       else if (f.compose == null && f.upto >= 0 && thread[f.upto].you) want.push({ key: "delivered", c: { delivered: true } });
 
+      var before = box.offsetHeight;
       // keep the matching prefix, rebuild the rest (so only new bubbles animate)
       var keep = 0;
       while (keep < shown.length && keep < want.length && shown[keep] === want[keep].key) keep++;
@@ -103,21 +103,65 @@ var CONFIG = {
         shown.push(want[j].key);
       }
 
+      // slide older texts up smoothly instead of jumping (like iMessage)
+      var delta = box.offsetHeight - before;
+      if (delta > 0 && keep > 0) {
+        box.style.transition = "none";
+        box.style.transform = "translateY(" + delta + "px)";
+        void box.offsetHeight;
+        box.style.transition = "transform .32s cubic-bezier(.2,.8,.2,1)";
+        box.style.transform = "translateY(0)";
+      }
+
       var composing = f.compose != null;
       setIf("composing", composing);
       setIf("composeIdle", !composing);
       if (composeEl) composeEl.textContent = composing ? thread[f.compose].text : "";
     }
 
-    var step = 0;
-    render(step);
-    (function tick() {
-      setTimeout(function () {
-        step = (step + 1) % fr.length;
-        render(step);
-        tick();
-      }, fr[step].ms);
-    })();
+    // Plays once when the phone scrolls into view, then holds the full thread.
+    // A "Replay" button restarts it.
+    var timer = null, step = 0, played = false;
+    var replayBtn = document.createElement("button");
+    replayBtn.type = "button";
+    replayBtn.textContent = "\u21BB Replay";
+    replayBtn.style.cssText = "display: none; margin: 4px auto 0; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--mut); font-weight: 600; cursor: pointer";
+    var phoneWrap = box.closest('[style*="height: 700px"]') || box.parentElement;
+    phoneWrap.parentElement.insertBefore(replayBtn, phoneWrap.nextSibling);
+
+    function play() {
+      clearTimeout(timer);
+      replayBtn.style.display = "none";
+      while (box.firstChild) box.removeChild(box.firstChild);
+      shown = [];
+      step = 0;
+      render(step);
+      (function tick() {
+        timer = setTimeout(function () {
+          step++;
+          if (step >= fr.length) {
+            replayBtn.style.display = "block";
+            window.track("demo_thread_finished", { page: location.pathname });
+            return;
+          }
+          render(step);
+          tick();
+        }, fr[step].ms);
+      })();
+    }
+    replayBtn.addEventListener("click", function () {
+      window.track("demo_thread_replayed", { page: location.pathname });
+      play();
+    });
+
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        if (!played && entries[0].isIntersecting) { played = true; io.disconnect(); play(); }
+      }, { threshold: 0.4 });
+      io.observe(phoneWrap);
+    } else {
+      play();
+    }
   }
 
   // ---------- clicks to track ----------
