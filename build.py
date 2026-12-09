@@ -123,7 +123,7 @@ def page(title, helmet, body, desc, path, demo):
     data = ""
     if demo is not None:
         data = f'<script>window.DEMO_THREAD = {json.dumps(demo)};</script>\n'
-    data += '<script src="/assets/site.js" defer></script>\n'
+    data += f'<script src="/assets/site.js?v={ASSET_VERSION}" defer></script>\n'
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -143,6 +143,14 @@ def page(title, helmet, body, desc, path, demo):
 </body>
 </html>
 """
+
+
+def asset_version():
+    import hashlib
+    return hashlib.sha1(open(os.path.join(ROOT, "assets", "site.js"), "rb").read()).hexdigest()[:8]
+
+
+ASSET_VERSION = asset_version()
 
 
 def main():
