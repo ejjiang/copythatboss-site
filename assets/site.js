@@ -5,6 +5,12 @@ var CONFIG = {
   stripeLink: "",
   // Where "Text me a demo" sends the phone number (e.g. a Formspree or webhook URL).
   demoEndpoint: "",
+  // Retell demo numbers. When set, "Text me a demo" opens the visitor's texting app
+  // with this number and message filled in (like Reflex). Format: "+16505551234".
+  demoText: {
+    isa: { number: "+16504072840", body: "Hey! I'd like to try the AI ISA." },
+    tc: { number: "+16504072840", body: "Hey! I'd like to try the AI TC." }
+  },
   // PostHog project API key (starts with "phc_"). Tracking is off while this is empty.
   posthogKey: "phc_BDiukr554KLoEUPnKzvaWYF6NiRPg7zTxYoovMZffod2",
   posthogHost: "https://us.i.posthog.com"
@@ -170,6 +176,42 @@ var CONFIG = {
       window.track("role_link_clicked", { role: a.getAttribute("href").indexOf("isa") > -1 ? "isa" : "tc", from: location.pathname });
     });
   });
+
+  // ---------- "Text me a demo" opens the texting app ----------
+  var role = location.pathname.indexOf("real-estate-tc") > -1 ? "tc" : (location.pathname.indexOf("real-estate-isa") > -1 ? "isa" : null);
+  var demo = role && CONFIG.demoText && CONFIG.demoText[role];
+  var tryForm = document.querySelector('form[data-submit="tryIt"]');
+  if (demo && demo.number && tryForm) {
+    var ua = navigator.userAgent;
+    var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var isMac = /Macintosh/.test(ua) && !isIOS;
+    var isPhone = isIOS || /Android/.test(ua);
+    var sep = (isIOS || isMac) ? "&" : "?";
+    var href = "sms:" + demo.number + sep + "body=" + encodeURIComponent(demo.body);
+    var pretty = demo.number.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3");
+
+    tryForm.querySelectorAll("input, label").forEach(function (el) { el.style.display = "none"; });
+    var btn = tryForm.querySelector("button");
+    var link = document.createElement("a");
+    link.className = btn.className;
+    link.style.cssText = btn.style.cssText;
+    link.textContent = btn.textContent;
+    link.href = href;
+    btn.parentNode.replaceChild(link, btn);
+
+    var note = document.createElement("p");
+    note.className = "mut";
+    note.style.cssText = "margin: 12px 0 0; font-size: 15px";
+    note.textContent = isPhone || isMac
+      ? "Opens your texting app with a message to " + pretty + "."
+      : "On your phone, text \u201C" + demo.body + "\u201D to " + pretty + ".";
+    tryForm.parentNode.insertBefore(note, tryForm.nextSibling);
+
+    link.addEventListener("click", function (e) {
+      window.track("demo_text_clicked", { role: role, device: isPhone ? "phone" : (isMac ? "mac" : "desktop") });
+      if (!isPhone && !isMac) { e.preventDefault(); note.style.fontWeight = "600"; }
+    });
+  }
 
   // ---------- forms ----------
   function phoneOf(form) {

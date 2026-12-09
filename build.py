@@ -43,6 +43,14 @@ IF_DEFAULTS = {
     "composeIdle": True, "composing": False,
 }
 
+# Team headshots, served from Redcar's own site (redcar.ai/company).
+CDN = "https://cdn.prod.website-files.com/66a69cba1dec5717a0b52596/"
+TEAM_PHOTOS = {
+    "Jeff Chen": CDN + "6aa95e3184a0187c794011a3_jeff%20chen.png",
+    "CJ": CDN + "6aa95e318792471507298cd0_cj.png",
+    "Ben Wu": CDN + "6aa95e310abced987601d54f_benwu.png",
+}
+
 EVERGREEN = {
     "bg": "#FAF9F6", "ink": "#14231C", "mut": "#55605A", "line": "#EFEFEC", "chip": "#ECEDEA",
     "it": "#ECEDEA", "acc": "#1F5C46", "btn": "#14231C", "btnHover": "#1F5C46",
@@ -108,6 +116,15 @@ def convert(src, mode):
     body = body.replace("</sc-if>", "</div>")
     body = re.sub(r'\s(?:value|onChange)="\{\{[^}]*\}\}"', "", body)
     body = re.sub(r'onSubmit="\{\{\s*(\w+)\s*\}\}"', r'data-submit="\1"', body)
+
+    def photo(match):
+        who = match.group(1)
+        src = TEAM_PHOTOS.get(who)
+        if not src:
+            return match.group(0)
+        return (f'<img src="{src}" alt="{who}" width="112" height="112" loading="lazy" '
+                f'style="display: block; width: 112px; height: 112px; margin: 0 auto 12px; border-radius: 999px; object-fit: cover; background: var(--chip)">')
+    body = re.sub(r'<div role="img" aria-label="Photo of ([^"]+)"[^>]*>Photo</div>', photo, body)
 
     for old, new in LINKS.items():
         body = body.replace(f'href="{old}', f'href="{new}')
