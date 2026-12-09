@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Link preview image (og:image)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1200px; height: 630px; box-sizing: border-box; padding: 72px 80px; background: #FAF9F6; color: #14231C; font-family: Geist, system-ui, sans-serif; display: flex; flex-direction: column; justify-content: space-between">
+<div style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em">{{ name }}<span style="color: #F60404">.</span></div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<p style="margin: 0; font-size: 26px; font-weight: 500; color: #55605A">For real estate agents and team leads</p>
+<h1 style="margin: 0; max-width: 920px; font-size: 80px; line-height: 1.04; font-weight: 700; letter-spacing: -0.035em">{{ headline }}<span style="color: #F60404">.</span></h1>
+</div>
+<div style="display: flex; gap: 12px">
+<span style="display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 999px; background: #1F5C46; color: #fff; font-size: 22px; font-weight: 600">AI ISA</span>
+<span style="display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 999px; background: #1F5C46; color: #fff; font-size: 22px; font-weight: 600">AI TC</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"productName":{"editor":"text","default":"Copy That Boss"},"headline":{"editor":"text","default":"Hire an AI that already knows the job"},"$preview":{"width":1200,"height":630}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { name: this.props.productName ?? "Copy That Boss", headline: this.props.headline ?? "Hire an AI that already knows the job" };
+  }
+}
+</script>
+</body>
+</html>

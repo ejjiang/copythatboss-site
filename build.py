@@ -7,8 +7,14 @@ them into plain HTML pages that GitHub Pages can serve:
   src/home.dc.html            -> index.html
   src/real-estate-isa.dc.html -> real-estate-isa/index.html
   src/real-estate-tc.dc.html  -> real-estate-tc/index.html
+  src/404.dc.html             -> 404.html
+  src/og-image.dc.html        -> assets/og-image.png      (needs --images)
+  src/favicon.dc.html         -> favicon.ico + icon PNGs  (needs --images)
 
-Run:  python3 build.py
+It also writes robots.txt and sitemap.xml.
+
+Run:  python3 build.py            (pages only)
+      python3 build.py --images   (pages + og image + favicons; needs Playwright)
 """
 import json
 import os
@@ -17,20 +23,32 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SITE_NAME = "Copy that, Boss"
+SITE_NAME = "Copy That Boss"
 DOMAIN = "https://copythatboss.com"
+TEXT_NUMBER = "+16504072840"
 
 PAGES = [
-    # (source, output, demo mode or None, meta description)
+    # (source, output, role or None, meta description)
     ("home.dc.html", "index.html", None,
      "AI hires for real estate agents that already know the job. Text them like a new hire."),
     ("real-estate-isa.dc.html", "real-estate-isa/index.html", "isa",
-     "An AI ISA for real estate agents. Every new lead texted back fast, qualified and booked for a tour."),
+     "An AI ISA for real estate agents. Every new lead texted, qualified and booked for a tour."),
     ("real-estate-tc.dc.html", "real-estate-tc/index.html", "tc",
      "An AI TC for real estate agents. Every deal chased from contract to close."),
+    ("404.dc.html", "404.html", None,
+     "This page isn't on the listing."),
 ]
 
+SMS_BODY = {
+    "isa": "Hey! I’d like to try the AI ISA",
+    "tc": "Hey! I’d like to try the AI TC",
+}
+
+# Canvas file names -> live paths. Absolute, so 404.html works at any URL.
 LINKS = {
+    "qa-Main.dc.html": "/",
+    "qa-real-estate-isa.dc.html": "/real-estate-isa/",
+    "qa-real-estate-tc.dc.html": "/real-estate-tc/",
     "Main.dc.html": "/",
     "real-estate-isa.dc.html": "/real-estate-isa/",
     "real-estate-tc.dc.html": "/real-estate-tc/",
@@ -38,22 +56,17 @@ LINKS = {
 
 # Starting visibility for each branch; site.js takes over once loaded.
 IF_DEFAULTS = {
-    "notTried": True, "tried": False,
-    "notJoined": True, "joined": False,
+    "notTried": True, "triedDesktop": False,
+    "numNotCopied": True, "numCopied": False,
     "composeIdle": True, "composing": False,
 }
 
-# Team headshots, served from Redcar's own site (redcar.ai/company).
-CDN = "https://cdn.prod.website-files.com/66a69cba1dec5717a0b52596/"
-TEAM_PHOTOS = {
-    "Jeff Chen": CDN + "6aa95e3184a0187c794011a3_jeff%20chen.png",
-    "CJ": CDN + "6aa95e318792471507298cd0_cj.png",
-    "Ben Wu": CDN + "6aa95e310abced987601d54f_benwu.png",
-}
+# The canvas stores the team photo as a blob; the site serves it from assets/.
+TEAM_PHOTO = "/assets/team.jpg"
 
 EVERGREEN = {
-    "bg": "#FAF9F6", "ink": "#14231C", "mut": "#55605A", "line": "#EFEFEC", "chip": "#ECEDEA",
-    "it": "#ECEDEA", "acc": "#1F5C46", "btn": "#14231C", "btnHover": "#1F5C46",
+    "bg": "#FAF9F6", "ink": "#14231C", "mut": "#55605A", "faint": "#6B736E", "line": "#EFEFEC",
+    "chip": "#ECEDEA", "it": "#ECEDEA", "acc": "#1F5C46", "btn": "#14231C", "btnHover": "#1F5C46",
     "draftLine": "#9DB5A8", "draftLabel": "#1F5C46", "bandBg": "#FFFFFF", "bandInk": "#14231C",
     "bandMut": "#55605A", "bandNum": "#1F5C46", "inputLine": "#D4D8D3",
 }
@@ -62,7 +75,7 @@ EVERGREEN = {
 def read_modes(src):
     """Runs the page's own Component.modes() in Node to get the demo threads."""
     m = re.search(r"class Component extends DCLogic \{.*?\n\}\n", src, re.S)
-    if not m:
+    if not m or "modes()" not in m.group(0):
         return {}
     js = ("class DCLogic { constructor(){ this.props = {}; this.state = {}; } setState(){} }\n"
           + m.group(0) + "\nprocess.stdout.write(JSON.stringify(new Component().modes()));")
@@ -92,67 +105,85 @@ def strip_thread_loop(body):
     return body[:start] + container + body[end:]
 
 
-def convert(src, mode):
+def pretty(num):
+    return re.sub(r"^\+1(\d{3})(\d{3})(\d{4})$", r"+1 (\1) \2-\3", num)
+
+
+def convert(src, role):
     helmet = re.search(r"<helmet>(.*?)</helmet>", src, re.S).group(1)
     body = re.search(r"</helmet>(.*?)</x-dc>", src, re.S).group(1)
     title = re.search(r"<title>(.*?)</title>", src).group(1)
 
     body = strip_thread_loop(body)
     theme = " ".join(f"--{k}: {v};" for k, v in EVERGREEN.items())
-    initial = re.sub(r"[^A-Za-z]", "", SITE_NAME)[:1] or "A"
-    who = {"isa": "Your AI ISA", "tc": "Your AI TC"}.get(mode, "")
+    who = {"isa": "Your AI ISA", "tc": "Your AI TC"}.get(role, "")
+    sms = ""
+    if role:
+        sms = f"sms:{TEXT_NUMBER}?&amp;body=" + re.sub(
+            r"[^A-Za-z0-9_.~-]", lambda c: "".join(f"%{b:02X}" for b in c.group(0).encode()), SMS_BODY[role])
 
     body = body.replace("{{ themeVars }}", theme)
     body = body.replace("{{ name }}", SITE_NAME)
-    body = body.replace("{{ initial }}", initial)
+    body = body.replace("{{ initial }}", SITE_NAME[:1])
     body = body.replace("{{ m.who }}", who)
+    body = body.replace("{{ smsHref }}", sms)
+    body = body.replace("{{ number }}", pretty(TEXT_NUMBER))
+    body = body.replace("{{ numAria }}", "Copy number " + pretty(TEXT_NUMBER))
     body = body.replace(">{{ composeText }}</span>", ' data-bind="composeText"></span>')
+    body = re.sub(r'onClick="\{\{\s*(\w+)\s*\}\}"', r'data-action="\1"', body)
 
     def sc_if(match):
         name = match.group(1)
         shown = IF_DEFAULTS.get(name, True)
-        return f'<div data-if="{name}" style="display: {"contents" if shown else "none"}">'
+        return f'<span data-if="{name}" style="display: {"contents" if shown else "none"}">'
     body = re.sub(r'<sc-if value="\{\{\s*(\w+)\s*\}\}"[^>]*>', sc_if, body)
-    body = body.replace("</sc-if>", "</div>")
-    body = re.sub(r'\s(?:value|onChange)="\{\{[^}]*\}\}"', "", body)
-    body = re.sub(r'onSubmit="\{\{\s*(\w+)\s*\}\}"', r'data-submit="\1"', body)
+    body = body.replace("</sc-if>", "</span>")
 
-    def photo(match):
-        who = match.group(1)
-        src = TEAM_PHOTOS.get(who)
-        if not src:
-            return match.group(0)
-        return (f'<img src="{src}" alt="{who}" width="112" height="112" loading="lazy" '
-                f'style="display: block; width: 112px; height: 112px; margin: 0 auto 12px; border-radius: 999px; object-fit: cover; background: var(--chip)">')
-    body = re.sub(r'<div role="img" aria-label="Photo of ([^"]+)"[^>]*>Photo</div>', photo, body)
-
+    body = re.sub(r'src="/_blob/[0-9a-f]+"', f'src="{TEAM_PHOTO}" loading="lazy"', body)
     for old, new in LINKS.items():
         body = body.replace(f'href="{old}', f'href="{new}')
 
-    left = re.findall(r"\{\{[^}]*\}\}|<sc-|<dc-import", body)
+    left = re.findall(r"\{\{[^}]*\}\}|<sc-|<dc-import|_blob|\.dc\.html", body)
     if left:
         sys.exit(f"Unconverted template parts left: {sorted(set(left))}")
     return title, helmet.strip(), body.strip()
 
 
-def page(title, helmet, body, desc, path, demo):
+def page(title, helmet, body, desc, path, demo, role):
     url = DOMAIN + "/" + path.replace("index.html", "")
+    is404 = path == "404.html"
     data = ""
     if demo is not None:
         data = f'<script>window.DEMO_THREAD = {json.dumps(demo)};</script>\n'
-    data += f'<script src="/assets/site.js?v={ASSET_VERSION}" defer></script>\n'
+    if not is404:
+        data += f'<script src="/assets/site.js?v={ASSET_VERSION}" defer></script>\n'
+    og = "" if is404 else f"""<link rel="canonical" href="{url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{SITE_NAME}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{DOMAIN}/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{SITE_NAME}: Hire an AI that already knows the job.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{title}">
+<meta name="twitter:description" content="{desc}">
+<meta name="twitter:image" content="{DOMAIN}/assets/og-image.png">
+"""
+    robots = '<meta name="robots" content="noindex">\n' if is404 else ""
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} - Copy that, Boss!</title>
+<title>{title}</title>
 <meta name="description" content="{desc}">
-<link rel="canonical" href="{url}">
-<meta property="og:title" content="{title}">
-<meta property="og:description" content="{desc}">
-<meta property="og:url" content="{url}">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23F60404'/%3E%3C/svg%3E">
+{robots}{og}<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#FAF9F6">
 {helmet}
 {data}</head>
 <body>
@@ -170,16 +201,70 @@ def asset_version():
 ASSET_VERSION = asset_version()
 
 
-def main():
-    for src_name, out_name, mode, desc in PAGES:
+def write(rel, text):
+    path = os.path.join(ROOT, rel)
+    os.makedirs(os.path.dirname(path) or ROOT, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    print("built", rel)
+
+
+def build_images():
+    """Renders the og image and favicon boards to PNG, then the .ico."""
+    from playwright.sync_api import sync_playwright
+    from PIL import Image
+
+    def html_for(src_name, w, h):
         src = open(os.path.join(ROOT, "src", src_name), encoding="utf-8").read()
-        title, helmet, body = convert(src, mode)
-        demo = read_modes(src).get(mode, {}).get("thread") if mode else None
-        out_path = os.path.join(ROOT, out_name)
-        os.makedirs(os.path.dirname(out_path) or ROOT, exist_ok=True)
-        with open(out_path, "w", encoding="utf-8") as f:
-            f.write(page(title, helmet, body, desc, out_name, demo))
-        print("built", out_name)
+        helmet = re.search(r"<helmet>(.*?)</helmet>", src, re.S).group(1)
+        body = re.search(r"</helmet>(.*?)</x-dc>", src, re.S).group(1)
+        body = body.replace("{{ name }}", SITE_NAME)
+        body = body.replace("{{ headline }}", "Hire an AI that already knows the job")
+        font = ""
+        local = os.environ.get("GEIST_FONT")  # optional path to Geist-Variable.ttf if Google Fonts is unreachable
+        if local:
+            import base64
+            b64 = base64.b64encode(open(local, "rb").read()).decode()
+            font = ("<style>@font-face{font-family:Geist;font-weight:100 900;"
+                    f"src:url(data:font/ttf;base64,{b64}) format('truetype')}}</style>")
+        return f"<!doctype html><html><head><meta charset='utf-8'>{helmet}{font}</head><body>{body}</body></html>"
+
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for src_name, out, w, h in [("og-image.dc.html", "assets/og-image.png", 1200, 630),
+                                    ("favicon.dc.html", "assets/icon-512.png", 512, 512)]:
+            pg = b.new_page(viewport={"width": w, "height": h})
+            pg.set_content(html_for(src_name, w, h), wait_until="networkidle")
+            pg.wait_for_timeout(300)
+            pg.screenshot(path=os.path.join(ROOT, out), omit_background=True)
+            print("built", out)
+        b.close()
+
+    icon = Image.open(os.path.join(ROOT, "assets", "icon-512.png")).convert("RGBA")
+    icon.resize((192, 192), Image.LANCZOS).save(os.path.join(ROOT, "assets", "icon-192.png"))
+    # Apple adds its own rounded corners, so give it a full-bleed square.
+    sq = Image.new("RGBA", (512, 512), (31, 92, 70, 255))
+    sq.alpha_composite(icon)
+    sq.convert("RGB").resize((180, 180), Image.LANCZOS).save(os.path.join(ROOT, "assets", "apple-touch-icon.png"))
+    icon.save(os.path.join(ROOT, "favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)])
+    print("built favicon.ico, assets/icon-192.png, assets/apple-touch-icon.png")
+
+
+def main():
+    for src_name, out_name, role, desc in PAGES:
+        src = open(os.path.join(ROOT, "src", src_name), encoding="utf-8").read()
+        title, helmet, body = convert(src, role)
+        demo = read_modes(src).get(role, {}).get("thread") if role else None
+        write(out_name, page(title, helmet, body, desc, out_name, demo, role))
+
+    write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {DOMAIN}/sitemap.xml\n")
+    urls = "".join(f"  <url><loc>{DOMAIN}{p}</loc></url>\n"
+                   for p in ["/", "/real-estate-isa/", "/real-estate-tc/"])
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
+
+    if "--images" in sys.argv:
+        build_images()
 
 
 if __name__ == "__main__":
