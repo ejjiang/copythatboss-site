@@ -25,6 +25,7 @@ import sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SITE_NAME = "Copy that, Boss"
 DOMAIN = "https://copythatboss.com"
+TEXT_NUMBER = "+16504072840"
 
 PAGES = [
     # (source, output, role or None, meta description)
@@ -55,6 +56,8 @@ LINKS = {
 
 # Starting visibility for each branch; site.js takes over once loaded.
 IF_DEFAULTS = {
+    "notTried": True, "triedDesktop": False,
+    "numNotCopied": True, "numCopied": False,
     "composeIdle": True, "composing": False,
 }
 
@@ -102,6 +105,10 @@ def strip_thread_loop(body):
     return body[:start] + container + body[end:]
 
 
+def pretty(num):
+    return re.sub(r"^\+1(\d{3})(\d{3})(\d{4})$", r"+1 (\1) \2-\3", num)
+
+
 def convert(src, role):
     helmet = re.search(r"<helmet>(.*?)</helmet>", src, re.S).group(1)
     body = re.search(r"</helmet>(.*?)</x-dc>", src, re.S).group(1)
@@ -110,11 +117,18 @@ def convert(src, role):
     body = strip_thread_loop(body)
     theme = " ".join(f"--{k}: {v};" for k, v in EVERGREEN.items())
     who = {"isa": "Your AI ISA", "tc": "Your AI TC"}.get(role, "")
+    sms = ""
+    if role:
+        sms = f"sms:{TEXT_NUMBER}?&amp;body=" + re.sub(
+            r"[^A-Za-z0-9_.~-]", lambda c: "".join(f"%{b:02X}" for b in c.group(0).encode()), SMS_BODY[role])
 
     body = body.replace("{{ themeVars }}", theme)
     body = body.replace("{{ name }}", SITE_NAME)
     body = body.replace("{{ initial }}", SITE_NAME[:1])
     body = body.replace("{{ m.who }}", who)
+    body = body.replace("{{ smsHref }}", sms)
+    body = body.replace("{{ number }}", pretty(TEXT_NUMBER))
+    body = body.replace("{{ numAria }}", "Copy number " + pretty(TEXT_NUMBER))
     body = body.replace(">{{ composeText }}</span>", ' data-bind="composeText"></span>')
     body = re.sub(r'onClick="\{\{\s*(\w+)\s*\}\}"', r'data-action="\1"', body)
 

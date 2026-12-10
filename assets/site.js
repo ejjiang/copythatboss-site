@@ -1,5 +1,6 @@
 (function () {
   var CONFIG = {
+    number: "+16504072840",
     posthogKey: "phc_BDiukr554KLoEUPnKzvaWYF6NiRPg7zTxYoovMZffod2",
     posthogHost: "https://us.i.posthog.com"
   };
@@ -123,52 +124,38 @@
     }
   }
 
-  // ---------- "Get access" phone form ----------
+  // ---------- "Text your ISA / TC" ----------
   var role = location.pathname.indexOf("real-estate-tc") > -1 ? "tc" : (location.pathname.indexOf("real-estate-isa") > -1 ? "isa" : null);
+  var ua = navigator.userAgent;
+  var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var canText = isIOS || /Android/.test(ua) || /Macintosh/.test(ua);
 
-  function normalizePhone(v) {
-    var d = String(v || "").replace(/\D/g, "");
-    if (d.length === 11 && d.charAt(0) === "1") d = d.slice(1);
-    return /^[2-9]\d{2}[2-9]\d{6}$/.test(d) ? "+1" + d : null;
+  function showNumberCard() {
+    setIf("notTried", false);
+    setIf("triedDesktop", true);
   }
 
-  document.querySelectorAll('[data-action="navTry"]').forEach(function (a) {
+  document.querySelectorAll('[data-action="tryIt"], [data-action="navTry"]').forEach(function (a) {
     a.addEventListener("click", function (e) {
-      var t = document.getElementById("try");
-      if (!t) return;
+      var nav = a.getAttribute("data-action") === "navTry";
+      window.track("demo_text_clicked", { role: role, from: nav ? "nav" : "hero", device: canText ? "can_text" : "desktop" });
+      if (canText) return; // the sms: link opens the texting app
       e.preventDefault();
-      window.track("get_access_nav_clicked", { role: role });
-      t.scrollIntoView({ behavior: "smooth", block: "center" });
-      var input = document.getElementById("phone");
-      if (input && !input.closest("[hidden]")) setTimeout(function () { input.focus({ preventScroll: true }); }, 400);
-    });
-  });
-
-  document.querySelectorAll("form[data-access]").forEach(function (form) {
-    var input = form.querySelector('input[type="tel"]');
-    var err = form.querySelector("[data-err]");
-    var joined = form.parentNode.querySelector("[data-joined]");
-    input.addEventListener("input", function () { input.removeAttribute("aria-invalid"); err.hidden = true; });
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var phone = normalizePhone(input.value);
-      if (!phone) {
-        input.setAttribute("aria-invalid", "true");
-        err.hidden = false;
-        input.focus();
-        return;
+      showNumberCard();
+      if (nav) {
+        var t = document.getElementById("try");
+        if (t) t.scrollIntoView({ behavior: "smooth", block: "center" });
       }
-      var r = form.getAttribute("data-access") || role;
-      if (window.posthog && posthog.identify) posthog.identify(phone, { phone: phone, signup_role: r });
-      window.track("access_requested", { role: r, phone: phone });
-      form.hidden = true;
-      if (joined) joined.hidden = false;
     });
   });
 
-  document.querySelectorAll('[data-action="checkout"]').forEach(function (a) {
-    a.addEventListener("click", function () {
-      window.track("checkout_clicked", { role: role, page: location.pathname });
+  document.querySelectorAll('[data-action="copyNumber"]').forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      try { navigator.clipboard.writeText(CONFIG.number); } catch (e) {}
+      setIf("numNotCopied", false);
+      setIf("numCopied", true);
+      btn.setAttribute("aria-label", "Number copied");
+      window.track("demo_number_copied", { role: role });
     });
   });
 
