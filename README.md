@@ -5,7 +5,7 @@ Landing pages for https://copythatboss.com
 - `/` home
 - `/real-estate-isa/` AI ISA
 - `/real-estate-tc/` AI TC
-- `/more-leads/` AI ISA pitched as reviving old "not now" leads (FB ad test)
+- `/re/more-leads/` AI ISA pitched as reviving old "not now" leads (FB ad test)
 - `/buildabot/` build-a-bot-by-text page (build it, then share it with your team)
 - `/c1/`-`/c13/`, `/post-a/`-`/post-c/` short FB tracking links that forward to the ISA page with UTM tags (edit `redirects.py`, then run `python3 redirects.py`)
 

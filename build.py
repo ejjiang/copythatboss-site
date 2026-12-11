@@ -8,7 +8,7 @@ them into plain HTML pages that GitHub Pages can serve:
   src/real-estate-isa.dc.html -> real-estate-isa/index.html
   src/real-estate-tc.dc.html  -> real-estate-tc/index.html
   src/buildabot.dc.html       -> buildabot/index.html
-  src/more-leads.dc.html      -> more-leads/index.html
+  src/more-leads.dc.html      -> re/more-leads/index.html
   src/404.dc.html             -> 404.html
   src/og-image.dc.html        -> assets/og-image.png      (needs --images)
   src/favicon.dc.html         -> favicon.ico + icon PNGs  (needs --images)
@@ -39,7 +39,7 @@ PAGES = [
      "An AI TC for real estate agents. Every deal chased from contract to close."),
     ("buildabot.dc.html", "buildabot/index.html", "bot",
      "Build your own AI bot for your real estate business by text, then share it with your team."),
-    ("more-leads.dc.html", "more-leads/index.html", "leads",
+    ("more-leads.dc.html", "re/more-leads/index.html", "leads",
      "An AI ISA that follows up with your old real estate leads, finds who's ready and books the tour."),
     ("404.dc.html", "404.html", None,
      "This page isn't on the listing."),
@@ -270,7 +270,7 @@ def main():
 
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {DOMAIN}/sitemap.xml\n")
     urls = "".join(f"  <url><loc>{DOMAIN}{p}</loc></url>\n"
-                   for p in ["/", "/real-estate-isa/", "/real-estate-tc/", "/buildabot/", "/more-leads/"])
+                   for p in ["/", "/real-estate-isa/", "/real-estate-tc/", "/buildabot/", "/re/more-leads/"])
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
 
