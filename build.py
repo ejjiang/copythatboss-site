@@ -36,6 +36,8 @@ PAGES = [
      "An AI ISA for real estate agents. Every new lead texted, qualified and booked for a tour."),
     ("real-estate-tc.dc.html", "real-estate-tc/index.html", "tc",
      "An AI TC for real estate agents. Every deal chased from contract to close."),
+    ("more-leads.dc.html", "re/more-leads/index.html", "leads",
+     "An AI ISA that follows up with your old real estate leads, finds who's ready and books the tour."),
     ("404.dc.html", "404.html", None,
      "This page isn't on the listing."),
 ]
@@ -43,6 +45,7 @@ PAGES = [
 SMS_BODY = {
     "isa": "Hey! I’d like to try the AI ISA",
     "tc": "Hey! I’d like to try the AI TC",
+    "leads": "Hey! I’d like to try the AI ISA",
 }
 
 # Canvas file names -> live paths. Absolute, so 404.html works at any URL.
@@ -142,7 +145,8 @@ def convert(src, role, sms_body=None):
 
     body = strip_thread_loop(body)
     theme = " ".join(f"--{k}: {v};" for k, v in EVERGREEN.items())
-    who = {"isa": "Your AI ISA", "tc": "Your AI TC", "bot": "Bot Builder"}.get(role, "")
+    who = {"isa": "Your AI ISA", "tc": "Your AI TC", "bot": "Bot Builder",
+           "leads": "Jen - Bayside Realty"}.get(role, "")
     sms = ""
     if role:
         sms = f"sms:{TEXT_NUMBER}?&amp;body=" + re.sub(
@@ -150,7 +154,7 @@ def convert(src, role, sms_body=None):
 
     body = body.replace("{{ themeVars }}", theme)
     body = body.replace("{{ name }}", SITE_NAME)
-    body = body.replace("{{ initial }}", SITE_NAME[:1])
+    body = body.replace("{{ initial }}", "J" if role == "leads" else SITE_NAME[:1])
     body = body.replace("{{ m.who }}", who)
     body = body.replace("{{ smsHref }}", sms)
     body = body.replace("{{ number }}", pretty(TEXT_NUMBER))
@@ -300,7 +304,7 @@ def main():
 
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {DOMAIN}/sitemap.xml\n")
     urls = "".join(f"  <url><loc>{DOMAIN}{p}</loc></url>\n"
-                   for p in ["/", "/real-estate-isa/", "/real-estate-tc/"] + bot_paths)
+                   for p in ["/", "/real-estate-isa/", "/real-estate-tc/", "/re/more-leads/"] + bot_paths)
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
 

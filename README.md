@@ -5,6 +5,7 @@ Landing pages for https://copythatboss.com
 - `/` home
 - `/real-estate-isa/` AI ISA
 - `/real-estate-tc/` AI TC
+- `/re/more-leads/` AI ISA pitched as reviving old "not now" leads (FB ad test)
 - `/<industry>/build-a-bot/` build-a-bot pages, one per industry (`/re/`, `/home-services/`). Add an industry in `industries.py`, then run `python3 build.py`. The shared layout is `src/build-a-bot.dc.html`. Old `/buildabot/` forwards to `/re/build-a-bot/`.
 - `/c1/`-`/c13/`, `/post-a/`-`/post-c/` short FB tracking links that forward to the ISA page with UTM tags (edit `redirects.py`, then run `python3 redirects.py`)
 
