@@ -7,6 +7,7 @@ them into plain HTML pages that GitHub Pages can serve:
   src/home.dc.html            -> index.html
   src/real-estate-isa.dc.html -> real-estate-isa/index.html
   src/real-estate-tc.dc.html  -> real-estate-tc/index.html
+  src/buildabot.dc.html       -> buildabot/index.html
   src/404.dc.html             -> 404.html
   src/og-image.dc.html        -> assets/og-image.png      (needs --images)
   src/favicon.dc.html         -> favicon.ico + icon PNGs  (needs --images)
@@ -35,6 +36,8 @@ PAGES = [
      "An AI ISA for real estate agents. Every new lead texted, qualified and booked for a tour."),
     ("real-estate-tc.dc.html", "real-estate-tc/index.html", "tc",
      "An AI TC for real estate agents. Every deal chased from contract to close."),
+    ("buildabot.dc.html", "buildabot/index.html", "bot",
+     "Build your own AI bot for your real estate business by text, then share it with your team."),
     ("404.dc.html", "404.html", None,
      "This page isn't on the listing."),
 ]
@@ -42,6 +45,7 @@ PAGES = [
 SMS_BODY = {
     "isa": "Hey! I’d like to try the AI ISA",
     "tc": "Hey! I’d like to try the AI TC",
+    "bot": "Hey! I’d like to build a bot",
 }
 
 # Canvas file names -> live paths. Absolute, so 404.html works at any URL.
@@ -52,6 +56,8 @@ LINKS = {
     "Main.dc.html": "/",
     "real-estate-isa.dc.html": "/real-estate-isa/",
     "real-estate-tc.dc.html": "/real-estate-tc/",
+    "qa-buildabot.dc.html": "/buildabot/",
+    "buildabot.dc.html": "/buildabot/",
 }
 
 # Starting visibility for each branch; site.js takes over once loaded.
@@ -116,7 +122,7 @@ def convert(src, role):
 
     body = strip_thread_loop(body)
     theme = " ".join(f"--{k}: {v};" for k, v in EVERGREEN.items())
-    who = {"isa": "Your AI ISA", "tc": "Your AI TC"}.get(role, "")
+    who = {"isa": "Your AI ISA", "tc": "Your AI TC", "bot": "Bot Builder"}.get(role, "")
     sms = ""
     if role:
         sms = f"sms:{TEXT_NUMBER}?&amp;body=" + re.sub(
@@ -259,7 +265,7 @@ def main():
 
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {DOMAIN}/sitemap.xml\n")
     urls = "".join(f"  <url><loc>{DOMAIN}{p}</loc></url>\n"
-                   for p in ["/", "/real-estate-isa/", "/real-estate-tc/"])
+                   for p in ["/", "/real-estate-isa/", "/real-estate-tc/", "/buildabot/"])
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
 

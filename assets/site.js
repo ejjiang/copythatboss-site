@@ -124,8 +124,9 @@
     }
   }
 
-  // ---------- "Text your ISA / TC" ----------
-  var role = location.pathname.indexOf("real-estate-tc") > -1 ? "tc" : (location.pathname.indexOf("real-estate-isa") > -1 ? "isa" : null);
+  // ---------- "Text your ISA / TC / Build a bot" ----------
+  var path = location.pathname;
+  var role = path.indexOf("real-estate-tc") > -1 ? "tc" : path.indexOf("real-estate-isa") > -1 ? "isa" : path.indexOf("buildabot") > -1 ? "bot" : null;
   var ua = navigator.userAgent;
   var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var canText = isIOS || /Android/.test(ua) || /Macintosh/.test(ua);
