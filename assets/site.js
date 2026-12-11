@@ -9,7 +9,8 @@
   if (CONFIG.posthogKey) {
     !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister identify alias set_config reset opt_in_capturing opt_out_capturing has_opted_out_capturing get_distinct_id get_property".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
     posthog.init(CONFIG.posthogKey, { api_host: CONFIG.posthogHost, person_profiles: "identified_only" });
-    posthog.register({ site_page: location.pathname });
+    var bab = location.pathname.match(/^\/([^/]+)\/build-a-bot/);
+    posthog.register(bab ? { site_page: location.pathname, industry: bab[1] } : { site_page: location.pathname });
     window.track = function (name, props) { posthog.capture(name, props || {}); };
   } else {
     window.track = function () {};
@@ -126,7 +127,7 @@
 
   // ---------- "Text your ISA / TC / Build a bot" ----------
   var path = location.pathname;
-  var role = path.indexOf("real-estate-tc") > -1 ? "tc" : path.indexOf("real-estate-isa") > -1 ? "isa" : path.indexOf("buildabot") > -1 ? "bot" : null;
+  var role = path.indexOf("real-estate-tc") > -1 ? "tc" : path.indexOf("real-estate-isa") > -1 ? "isa" : path.indexOf("build-a-bot") > -1 ? "bot" : null;
   var ua = navigator.userAgent;
   var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var canText = isIOS || /Android/.test(ua) || /Macintosh/.test(ua);

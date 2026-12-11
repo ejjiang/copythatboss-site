@@ -7,7 +7,7 @@ them into plain HTML pages that GitHub Pages can serve:
   src/home.dc.html            -> index.html
   src/real-estate-isa.dc.html -> real-estate-isa/index.html
   src/real-estate-tc.dc.html  -> real-estate-tc/index.html
-  src/buildabot.dc.html       -> buildabot/index.html
+  src/build-a-bot.dc.html     -> <slug>/build-a-bot/index.html, one per industry in industries.py
   src/404.dc.html             -> 404.html
   src/og-image.dc.html        -> assets/og-image.png      (needs --images)
   src/favicon.dc.html         -> favicon.ico + icon PNGs  (needs --images)
@@ -36,8 +36,6 @@ PAGES = [
      "An AI ISA for real estate agents. Every new lead texted, qualified and booked for a tour."),
     ("real-estate-tc.dc.html", "real-estate-tc/index.html", "tc",
      "An AI TC for real estate agents. Every deal chased from contract to close."),
-    ("buildabot.dc.html", "buildabot/index.html", "bot",
-     "Build your own AI bot for your real estate business by text, then share it with your team."),
     ("404.dc.html", "404.html", None,
      "This page isn't on the listing."),
 ]
@@ -45,7 +43,6 @@ PAGES = [
 SMS_BODY = {
     "isa": "Hey! I’d like to try the AI ISA",
     "tc": "Hey! I’d like to try the AI TC",
-    "bot": "Hey! I’d like to build a bot",
 }
 
 # Canvas file names -> live paths. Absolute, so 404.html works at any URL.
@@ -56,8 +53,7 @@ LINKS = {
     "Main.dc.html": "/",
     "real-estate-isa.dc.html": "/real-estate-isa/",
     "real-estate-tc.dc.html": "/real-estate-tc/",
-    "qa-buildabot.dc.html": "/buildabot/",
-    "buildabot.dc.html": "/buildabot/",
+    "qa-buildabot.dc.html": "/re/build-a-bot/",
 }
 
 # Starting visibility for each branch; site.js takes over once loaded.
@@ -115,7 +111,31 @@ def pretty(num):
     return re.sub(r"^\+1(\d{3})(\d{3})(\d{4})$", r"+1 (\1) \2-\3", num)
 
 
-def convert(src, role):
+def fill_industry(src, ind):
+    """Swaps the {{ ind.* }} placeholders in build-a-bot.dc.html for one industry's words."""
+    import html
+    e = html.escape
+    share = ind["share"]
+    vals = dict(ind)
+    vals["shareThread"] = "\n".join(
+        [f'<div class="it">{e(share["pitch"])}</div>',
+         f'<div class="botcard"><b>{e(share["bot"])}</b><span>Built by {e(share["by"])}</span><i>Tap to make it yours</i></div>']
+        + [f'<div class="me">{e(t)}</div>' for t in share["replies"]])
+    vals["uses"] = "\n".join(
+        f'<div class="use">\n<h3>{e(t)}</h3>\n<p class="mut">{e(d)}</p>\n<span class="ask">“{e(a)}”</span>\n</div>'
+        for t, d, a in ind["uses"])
+    vals["board"] = "\n".join(
+        f'<div class="cbot">\n<h3>{e(t)}</h3>\n<p class="mut">{e(d)}</p>\n<a href="{{{{ smsHref }}}}">Copy this bot →</a>\n</div>'
+        for t, d in ind["board"])
+    vals["footer"] = "\n".join(f'<a href="{h}" style="color: var(--acc)">{e(t)}</a>' for t, h in ind["footer"])
+    raw = {"shareThread", "uses", "board", "footer", "home"}
+    for k, v in vals.items():
+        if isinstance(v, str):
+            src = src.replace("{{ ind." + k + " }}", v if k in raw else e(v, quote=False))
+    return src
+
+
+def convert(src, role, sms_body=None):
     helmet = re.search(r"<helmet>(.*?)</helmet>", src, re.S).group(1)
     body = re.search(r"</helmet>(.*?)</x-dc>", src, re.S).group(1)
     title = re.search(r"<title>(.*?)</title>", src).group(1)
@@ -126,7 +146,7 @@ def convert(src, role):
     sms = ""
     if role:
         sms = f"sms:{TEXT_NUMBER}?&amp;body=" + re.sub(
-            r"[^A-Za-z0-9_.~-]", lambda c: "".join(f"%{b:02X}" for b in c.group(0).encode()), SMS_BODY[role])
+            r"[^A-Za-z0-9_.~-]", lambda c: "".join(f"%{b:02X}" for b in c.group(0).encode()), sms_body or SMS_BODY[role])
 
     body = body.replace("{{ themeVars }}", theme)
     body = body.replace("{{ name }}", SITE_NAME)
@@ -263,9 +283,24 @@ def main():
         demo = read_modes(src).get(role, {}).get("thread") if role else None
         write(out_name, page(title, helmet, body, desc, out_name, demo, role))
 
+    from industries import INDUSTRIES
+    tpl = open(os.path.join(ROOT, "src", "build-a-bot.dc.html"), encoding="utf-8").read()
+    bot_paths = []
+    for slug, ind in INDUSTRIES.items():
+        out_name = f"{slug}/build-a-bot/index.html"
+        title, helmet, body = convert(fill_industry(tpl, ind), "bot", ind["smsBody"])
+        write(out_name, page(title, helmet, body, ind["desc"], out_name, ind["thread"], "bot"))
+        bot_paths.append(f"/{slug}/build-a-bot/")
+    # The first build-a-bot link went out as /buildabot; send it to the real estate page.
+    write("buildabot/index.html", '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
+          '<link rel="canonical" href="https://copythatboss.com/re/build-a-bot/">'
+          '<meta http-equiv="refresh" content="0; url=/re/build-a-bot/">'
+          '<script>location.replace("/re/build-a-bot/" + location.search + location.hash)</script>'
+          '<a href="/re/build-a-bot/">Continue</a>\n')
+
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {DOMAIN}/sitemap.xml\n")
     urls = "".join(f"  <url><loc>{DOMAIN}{p}</loc></url>\n"
-                   for p in ["/", "/real-estate-isa/", "/real-estate-tc/", "/buildabot/"])
+                   for p in ["/", "/real-estate-isa/", "/real-estate-tc/"] + bot_paths)
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
 

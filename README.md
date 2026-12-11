@@ -5,7 +5,7 @@ Landing pages for https://copythatboss.com
 - `/` home
 - `/real-estate-isa/` AI ISA
 - `/real-estate-tc/` AI TC
-- `/buildabot/` build-a-bot-by-text page (build it, then share it with your team)
+- `/<industry>/build-a-bot/` build-a-bot pages, one per industry (`/re/`, `/home-services/`). Add an industry in `industries.py`, then run `python3 build.py`. The shared layout is `src/build-a-bot.dc.html`. Old `/buildabot/` forwards to `/re/build-a-bot/`.
 - `/c1/`-`/c13/`, `/post-a/`-`/post-c/` short FB tracking links that forward to the ISA page with UTM tags (edit `redirects.py`, then run `python3 redirects.py`)
 
 Edit the design in the Claude canvas (QA feedback page), copy the `qa-*` boards into `src/`, then run `python3 build.py`.
